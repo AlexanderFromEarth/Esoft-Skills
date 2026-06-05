@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Матрица инженерных направлений</title>
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('td')
+          .forEach((cell) => {
+            const dialog = cell.querySelector('dialog')
+            let isClosing = false
+
+            if (!dialog) {
+              return
+            }
+
+            const closeDialog = () => {
+              if (!dialog.open || isClosing) {
+                return
+              }
+
+              isClosing = true
+              dialog.classList.add('is-closing')
+
+              dialog.addEventListener('transitionend', () => {
+                dialog.classList.remove('is-closing')
+                dialog.close()
+                isClosing = false
+              }, {once: true})
+            }
+
+            cell.addEventListener('click', (event) => {
+              if (event.target.closest('dialog')) {
+                return
+              }
+
+              if (!dialog.open) {
+                dialog.classList.remove('is-closing')
+                dialog.showModal()
+              }
+            })
+
+            dialog.addEventListener('click', (event) => {
+              const rect = dialog.getBoundingClientRect()
+              const clickedInside =
+                event.clientX >= rect.left &&
+                event.clientX <= rect.right &&
+                event.clientY >= rect.top &&
+                event.clientY <= rect.bottom
+
+              if (!clickedInside) {
+                closeDialog()
+              }
+            })
+
+            dialog.addEventListener('cancel', (event) => {
+              event.preventDefault()
+              closeDialog()
+            })
+          })
+      })
+    </script>
+    <style>
+        :root {
+            --bg: #f5f1e8;
+            --bg-soft: rgba(255, 255, 255, 0.62);
+            --surface: rgba(255, 252, 247, 0.82);
+            --surface-strong: rgba(255, 250, 243, 0.95);
+            --ink: #1f1a15;
+            --muted: #6f655c;
+            --line: rgba(77, 58, 42, 0.12);
+            --accent: #b55b35;
+            --accent-soft: rgba(181, 91, 53, 0.12);
+            --shadow: 0 22px 60px rgba(61, 43, 29, 0.12);
+            --radius: 28px;
+            --cell-radius: 20px;
+            --drawer-radius: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: "Segoe UI", "Arial", sans-serif;
+            color: var(--ink);
+            background: radial-gradient(circle at top left, rgba(202, 123, 78, 0.18), transparent 32%),
+            radial-gradient(circle at right center, rgba(86, 130, 120, 0.12), transparent 28%),
+            linear-gradient(180deg, #fbf8f2 0%, var(--bg) 100%);
+            width: min(1200px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 56px 0 72px;
+        }
+
+        header {
+            margin-bottom: 28px;
+            padding: 36px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, rgba(255, 251, 245, 0.94), rgba(247, 240, 231, 0.84));
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(14px);
+        }
+
+        span[role="status"] {
+            display: inline-block;
+            margin-bottom: 14px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            max-width: 10ch;
+            font-size: clamp(2.4rem, 6vw, 5rem);
+            line-height: 0.96;
+            letter-spacing: -0.05em;
+        }
+
+        .lead {
+            margin: 18px 0 0;
+            max-width: 62ch;
+            color: var(--muted);
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+
+        main {
+            position: relative;
+            overflow: auto;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: calc(var(--radius) + 4px);
+            background: var(--bg-soft);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        table {
+            width: 100%;
+            min-width: 920px;
+            border-collapse: separate;
+            border-spacing: 12px;
+        }
+
+        thead th,
+        tbody th,
+        td {
+            border: 1px solid var(--line);
+            border-radius: var(--cell-radius);
+            background: var(--surface);
+        }
+
+        th {
+            min-width: 180px;
+            padding: 20px 18px;
+            text-align: left;
+            vertical-align: top;
+            background: linear-gradient(180deg, rgba(255, 250, 244, 0.98), rgba(248, 242, 234, 0.92));
+        }
+
+        thead th:nth-child(1) {
+            background: linear-gradient(160deg, rgba(181, 91, 53, 0.14), rgba(255, 250, 243, 0.92) 54%);
+        }
+
+        h2 {
+            margin: 0;
+            display: block;
+            font-size: 1.05rem;
+            line-height: 1.25;
+        }
+
+        h3 {
+            margin: 0;
+            display: block;
+            color: var(--muted);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        td {
+            min-width: 180px;
+            height: 168px;
+            padding: 16px;
+            vertical-align: top;
+            background: linear-gradient(180deg, rgba(255, 253, 250, 0.96), rgba(247, 242, 236, 0.9)), var(--surface-strong);
+            transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+        }
+
+        td:hover {
+            border-color: rgba(181, 91, 53, 0.34);
+            cursor: pointer;
+        }
+
+        dialog {
+            position: fixed;
+            inset: 0 0 0 auto;
+            height: 100vh;
+            max-height: 100vh;
+            width: 40%;
+            max-width: 40%;
+            margin: 0;
+            padding: 24px;
+            overflow: auto;
+            cursor: initial;
+            background: linear-gradient(180deg, rgba(255, 253, 250, 0.96), rgba(247, 242, 236, 0.9)), var(--surface-strong);
+            border: 1px solid var(--line);
+            border-top-left-radius: var(--drawer-radius);
+            border-bottom-left-radius: var(--drawer-radius);
+            outline: none;
+            opacity: 1;
+            transform: translateX(0);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+
+            @starting-style {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        dialog:not([open]) {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+
+        dialog.is-closing {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+
+        dialog::backdrop {
+            background: rgba(31, 26, 21, 0.18);
+            backdrop-filter: blur(6px);
+            transition: background 0.35s ease;
+        }
+
+        dialog:not([open])::backdrop {
+            background: rgba(31, 26, 21, 0);
+        }
+
+        dialog.is-closing::backdrop {
+            background: rgba(31, 26, 21, 0);
+        }
+
+        dialog > h2 {
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(77, 58, 42, 0.14);
+            font-size: 1.35rem;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+        }
+
+        dialog > h3 {
+            margin-top: 18px;
+            margin-bottom: 10px;
+            color: var(--accent);
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+        }
+
+        dialog > article,
+        dialog > ul {
+            margin: 0;
+            border: 1px solid rgba(77, 58, 42, 0.1);
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(255, 251, 245, 0.9), rgba(248, 242, 234, 0.72));
+            box-shadow: 0 10px 26px rgba(61, 43, 29, 0.06);
+        }
+
+        dialog > article {
+            padding: 16px 18px;
+            color: var(--muted);
+            font-size: 0.98rem;
+            line-height: 1.7;
+        }
+
+        dialog > ul {
+            padding: 16px 18px 16px 34px;
+            color: var(--muted);
+        }
+
+        dialog li + li {
+            margin-top: 8px;
+        }
+
+        p {
+            margin: 0;
+            display: block;
+            height: 100%;
+            color: var(--muted);
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        footer {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        dl {
+            display: inline;
+            padding: 14px 16px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: rgba(255, 250, 243, 0.72);
+            color: var(--muted);
+            font-size: 0.92rem;
+            line-height: 1.5;
+            margin-block-start: 0;
+            margin-block-end: 0;
+        }
+
+        dt {
+            display: inline;
+            font-weight: bold;
+            color: var(--ink);
+        }
+
+        dt:after {
+            content: ":";
+        }
+
+        dd {
+            display: inline;
+            margin-inline-start: 0;
+        }
+
+        strong {
+            color: var(--ink);
+        }
+
+        @media (max-width: 860px) {
+            body {
+                width: min(100% - 20px, 1200px);
+                padding: 24px 0 40px;
+            }
+
+            header {
+                padding: 24px;
+            }
+
+            main {
+                padding: 10px;
+            }
+
+            table {
+                min-width: 720px;
+                border-spacing: 10px;
+            }
+
+            th {
+                min-width: 160px;
+                padding: 16px;
+            }
+
+            td {
+                min-width: 160px;
+                height: 152px;
+                padding: 14px;
+            }
+
+            dialog {
+                width: min(78vw, 32rem);
+                max-width: 100vw;
+                padding: 20px;
+            }
+
+            dialog > h2 {
+                font-size: 1.25rem;
+            }
+
+            footer {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                width: calc(100% - 16px);
+                padding: 16px 0 28px;
+            }
+
+            header {
+                margin-bottom: 18px;
+                padding: 20px;
+                border-radius: 22px;
+            }
+
+            h1 {
+                max-width: none;
+                font-size: clamp(2rem, 11vw, 3.2rem);
+            }
+
+            .lead {
+                font-size: 0.98rem;
+                line-height: 1.6;
+            }
+
+            main {
+                padding: 8px;
+                border-radius: 24px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            table {
+                min-width: 640px;
+                border-spacing: 8px;
+            }
+
+            th {
+                min-width: 136px;
+                padding: 14px;
+            }
+
+            td {
+                min-width: 148px;
+                height: 144px;
+                padding: 12px;
+            }
+
+            h2 {
+                font-size: 0.98rem;
+            }
+
+            h3 {
+                font-size: 0.68rem;
+            }
+
+            p,
+            dl {
+                font-size: 0.88rem;
+            }
+
+            dialog {
+                inset: auto 0 0 0;
+                width: 100%;
+                height: min(78vh, 42rem);
+                max-height: min(78vh, 42rem);
+                padding: 18px 16px 24px;
+                border-radius: 22px 22px 0 0;
+                transform: translateY(0);
+
+                @starting-style {
+                    opacity: 0;
+                    transform: translateY(100%);
+                }
+            }
+
+            dialog > h2 {
+                margin-bottom: 14px;
+                padding-bottom: 14px;
+                font-size: 1.18rem;
+            }
+
+            dialog > article,
+            dialog > ul {
+                border-radius: 16px;
+            }
+
+            dialog > article {
+                padding: 14px 16px;
+            }
+
+            dialog > ul {
+                padding: 14px 16px 14px 30px;
+            }
+
+            dialog:not([open]),
+            dialog.is-closing {
+                transform: translateY(100%);
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <span role="status">Карта компетенций</span>
+    <h1>Матрица инженерных направлений</h1>
+    <p class="lead">Основа страницы — простая матрица 4x4: по горизонтали инженерные направления, по вертикали архитектурные компоненты.</p>
+</header>
+
+<main aria-label="Матрица инженерных направлений и компонентов">
+    <table>
+        <thead>
+        <tr>
+            <th scope="col">
+                <h3>Оси</h3>
+                <h2>Компонент × Направление</h2>
+            </th>
+            <th scope="col">
+                <h3>Направление</h3>
+                <h2>Design</h2>
+            </th>
+            <th scope="col">
+                <h3>Направление</h3>
+                <h2>Performance</h2>
+            </th>
+            <th scope="col">
+                <h3>Направление</h3>
+                <h2>Correctness</h2>
+            </th>
+            <th scope="col">
+                <h3>Направление</h3>
+                <h2>Evolution</h2>
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <th scope="row">
+                <h3>Компонент</h3>
+                <h2>DB</h2>
+            </th>
+            <td>
+                <p>Проектирует структуру хранения данных так, чтобы она корректно отражала предметную модель, её сущности, связи и жизненный цикл.</p>
+                <dialog>
+                    <h2>DB × Design</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует структуру хранения данных так, чтобы она корректно отражала предметную модель, её сущности, связи и жизненный цикл.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Identity keys (primary, potential, natural, surrogate, composite)</li>
+                        <li>Relation cardinality and optionality</li>
+                        <li>Polymorphic association</li>
+                        <li>Loose relationship</li>
+                        <li>Date modeling patterns (type, role, context, hierarchy)</li>
+                        <li>Historical data</li>
+                        <li>3NF</li>
+                        <li>Star-schema</li>
+                        <li>EAV</li>
+                        <li>JSONB</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Проектирует хранение и доступ к данным так, чтобы операции чтения и записи оставались эффективными при росте объёма данных и нагрузки.</p>
+                <dialog>
+                    <h2>DB × Performance</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует хранение и доступ к данным так, чтобы операции чтения и записи оставались эффективными при росте объёма данных и нагрузки.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Index types (btree, gin, gist, brin, hash)</li>
+                        <li>Index kinds (composite, partial, covering, expression)</li>
+                        <li>EXPLAIN (ANALYZE, BUFFERS)</li>
+                        <li>Value cardinality</li>
+                        <li>Filter selectivity</li>
+                        <li>Pagination (limit / offset, keyset, cursor)</li>
+                        <li>Query batching</li>
+                        <li>Precomputing</li>
+                        <li>Materialized views</li>
+                        <li>Partitioning</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Обеспечивает целостность и корректность данных при конкурентных операциях, частичных сбоях и сложных изменениях состояния.</p>
+                <dialog>
+                    <h2>DB × Correctness</h2>
+                    <h3>Компетенция</h3>
+                    <article>Обеспечивает целостность и корректность данных при конкурентных операциях, частичных сбоях и сложных изменениях состояния.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>ACID</li>
+                        <li>MVCC</li>
+                        <li>Isolation levels</li>
+                        <li>Optimistic locking</li>
+                        <li>Pessimistic locking</li>
+                        <li>Row-level locking</li>
+                        <li>SELECT FOR UPDATE and SKIP LOCKED</li>
+                        <li>Constraints (FOREIGN KEY, UNIQUE, CHECK)</li>
+                        <li>Triggers</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Проектирует изменения структуры данных так, чтобы система могла безопасно эволюционировать без остановки и нарушения совместимости.</p>
+                <dialog>
+                    <h2>DB × Evolution</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует изменения структуры данных так, чтобы система могла безопасно эволюционировать без остановки и нарушения совместимости.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Expand / Contract</li>
+                        <li>Additive changes</li>
+                        <li>Transaction disabling</li>
+                        <li>Backfill (dual write, dual read)</li>
+                        <li>Deprecation planning</li>
+                    </ul>
+                </dialog>
+            </td>
+        </tr>
+        <tr>
+            <th scope="row">
+                <h3>Компонент</h3>
+                <h2>BL</h2>
+            </th>
+            <td>
+                <p>Организует внутреннюю структуру кода и доменной логики так, чтобы ответственность компонентов была ясной, а система оставалась понятной и расширяемой.</p>
+                <dialog>
+                    <h2>BL × Design</h2>
+                    <h3>Компетенция</h3>
+                    <article>Организует внутреннюю структуру кода и доменной логики так, чтобы ответственность компонентов была ясной, а система оставалась понятной и расширяемой.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>YAGNI, KISS, DRY</li>
+                        <li>SOLID</li>
+                        <li>GRASP</li>
+                        <li>Separation of concerns</li>
+                        <li>Onion / Hexagonal / Clean / Layered architecture</li>
+                        <li>Ports and adapters</li>
+                        <li>Functional Core / Imperative Shell</li>
+                        <li>Domain Driven Design (domain / application service, aggregate, entity, value object, repository)</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Реализует внутреннюю логику системы так, чтобы она эффективно использовала ресурсы и не создавала лишних вычислительных затрат.</p>
+                <dialog>
+                    <h2>BL × Performance</h2>
+                    <h3>Компетенция</h3>
+                    <article>Реализует внутреннюю логику системы так, чтобы она эффективно использовала ресурсы и не создавала лишних вычислительных затрат.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Algorithmic Complexity</li>
+                        <li>Lazy Evaluation (omitting allocation / computation)</li>
+                        <li>Memoization</li>
+                        <li>In-process caching</li>
+                        <li>Batching</li>
+                        <li>Workers</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Обеспечивает корректность бизнес-логики при ошибках, повторных выполнениях операций и сложных переходах состояния.</p>
+                <dialog>
+                    <h2>BL × Correctness</h2>
+                    <h3>Компетенция</h3>
+                    <article>Обеспечивает корректность бизнес-логики при ошибках, повторных выполнениях операций и сложных переходах состояния.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>State machine</li>
+                        <li>Fail-fast</li>
+                        <li>Defensive programming</li>
+                        <li>Invariants</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Проектирует внутреннюю архитектуру сервиса так, чтобы изменения функциональности можно было вносить без разрушительных переписываний.</p>
+                <dialog>
+                    <h2>BL × Evolution</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует внутреннюю архитектуру сервиса так, чтобы изменения функциональности можно было вносить без разрушительных переписываний.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Incremental refactoring</li>
+                        <li>Seams creation</li>
+                        <li>Dependency inversion / injection</li>
+                        <li>Modularization</li>
+                        <li>Strangler pattern</li>
+                        <li>Adapter pattern</li>
+                        <li>Feature flags</li>
+                    </ul>
+                </dialog>
+            </td>
+        </tr>
+        <tr>
+            <th scope="row">
+                <h3>Компонент</h3>
+                <h2>API</h2>
+            </th>
+            <td>
+                <p>Проектирует API и межсервисные контракты так, чтобы взаимодействие систем было понятным, предсказуемым и устойчивым к росту системы.</p>
+                <dialog>
+                    <h2>API × Design</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует API и межсервисные контракты так, чтобы взаимодействие систем было понятным, предсказуемым и устойчивым к росту системы.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>REST (resource-oriented)</li>
+                        <li>RPC (action-oriented)</li>
+                        <li>Contract-first design</li>
+                        <li>Sync / Async</li>
+                        <li>Events API</li>
+                        <li>Pub / Sub</li>
+                        <li>Streaming</li>
+                        <li>Queues</li>
+                        <li>Notification API</li>
+                        <li>Long pooling</li>
+                        <li>Backend for frontend</li>
+                        <li>Gateway</li>
+                        <li>Microservices</li>
+                        <li>CQRS</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Проектирует взаимодействие между сервисами так, чтобы минимизировать сетевые задержки, избыточные вызовы и передачу лишних данных.</p>
+                <dialog>
+                    <h2>API × Performance</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует взаимодействие между сервисами так, чтобы минимизировать сетевые задержки, избыточные вызовы и передачу лишних данных.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Bulk operations</li>
+                        <li>Aggregation endpoints</li>
+                        <li>Response shaping</li>
+                        <li>Caching</li>
+                        <li>Fieldsets</li>
+                        <li>Request collapsing</li>
+                        <li>Timeouts</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Обеспечивает корректность распределённых взаимодействий между сервисами с учётом повторов, частичных сбоев и нестабильности сети.</p>
+                <dialog>
+                    <h2>API × Correctness</h2>
+                    <h3>Компетенция</h3>
+                    <article>Обеспечивает корректность распределённых взаимодействий между сервисами с учётом повторов, частичных сбоев и нестабильности сети.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Idempotent API</li>
+                        <li>Idempotent consumers</li>
+                        <li>Retry pattern / strategies (exp backoff, jitter)</li>
+                        <li>Inbox pattern</li>
+                        <li>Outbox pattern</li>
+                        <li>Saga pattern</li>
+                        <li>At-least-once / at-most-once / exactly-once</li>
+                        <li>DLQ</li>
+                        <li>Access check</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Проектирует развитие API и событийных контрактов так, чтобы изменения можно было вводить без нарушения совместимости существующих клиентов.</p>
+                <dialog>
+                    <h2>API × Evolution</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует развитие API и событийных контрактов так, чтобы изменения можно было вводить без нарушения совместимости существующих клиентов.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>API versioning</li>
+                        <li>Additive changes</li>
+                        <li>Tolerant reader</li>
+                        <li>Deprecation strategies</li>
+                        <li>Breaking changes</li>
+                        <li>Feature flags</li>
+                    </ul>
+                </dialog>
+            </td>
+        </tr>
+        <tr>
+            <th scope="row">
+                <h3>Компонент</h3>
+                <h2>UI</h2>
+            </th>
+            <td>
+                <p>Организует структуру пользовательского интерфейса и клиентского состояния так, чтобы интерфейс оставался понятным, модульным и управляемым.</p>
+                <dialog>
+                    <h2>UI × Design</h2>
+                    <h3>Компетенция</h3>
+                    <article>Организует структуру пользовательского интерфейса и клиентского состояния так, чтобы интерфейс оставался понятным, модульным и управляемым.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>State (observer, observables, action, useState, setState)</li>
+                        <li>Effects (reaction / when / autorun, useEffect)</li>
+                        <li>Derived state (computed, useReducer)</li>
+                        <li>Reactive programming</li>
+                        <li>Component decomposition</li>
+                        <li>Container / presenter</li>
+                        <li>Dumb components / Smart stores</li>
+                        <li>View Model</li>
+                        <li>Adaptive layout (media queries)</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Проектирует интерфейс и управление состоянием так, чтобы интерфейс оставался отзывчивым даже при сложных экранах и больших объёмах данных.</p>
+                <dialog>
+                    <h2>UI × Performance</h2>
+                    <h3>Компетенция</h3>
+                    <article>Проектирует интерфейс и управление состоянием так, чтобы интерфейс оставался отзывчивым даже при сложных экранах и больших объёмах данных.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Delay</li>
+                        <li>Throttling</li>
+                        <li>Debounce</li>
+                        <li>Memoization (computed, useMemo, useCallback, memo)</li>
+                        <li>Late dereferencing</li>
+                        <li>Component decomposition</li>
+                        <li>Virtualization</li>
+                        <li>Lazy imports</li>
+                        <li>Event-driven updates</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Обеспечивает корректное поведение интерфейса при асинхронных операциях, ошибках и неполных данных.</p>
+                <dialog>
+                    <h2>UI × Correctness</h2>
+                    <h3>Компетенция</h3>
+                    <article>Обеспечивает корректное поведение интерфейса при асинхронных операциях, ошибках и неполных данных.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Race checking</li>
+                        <li>Error handling</li>
+                        <li>Loading / error / success state</li>
+                        <li>Error boundary</li>
+                        <li>Duplicate submission protection</li>
+                        <li>Event-driven updates</li>
+                        <li>Access check</li>
+                    </ul>
+                </dialog>
+            </td>
+            <td>
+                <p>Организует архитектуру интерфейса так, чтобы изменения экранов и пользовательских сценариев можно было вводить постепенно и безопасно.</p>
+                <dialog>
+                    <h2>UI × Evolution</h2>
+                    <h3>Компетенция</h3>
+                    <article>Организует архитектуру интерфейса так, чтобы изменения экранов и пользовательских сценариев можно было вводить постепенно и безопасно.</article>
+                    <h3>Техники</h3>
+                    <ul>
+                        <li>Feature flags</li>
+                        <li>Component decomposition / extraction</li>
+                    </ul>
+                </dialog>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+<footer aria-label="Подсказки по заполнению">
+    <dl>
+        <dt>Горизонталь</dt>
+        <dd>чем занимается инженер в рамках компонента.</dd>
+    </dl>
+    <dl>
+        <dt>Вертикаль</dt>
+        <dd>где именно прикладывается инженерное усилие.</dd>
+    </dl>
+</footer>
+</body>
+</html>
